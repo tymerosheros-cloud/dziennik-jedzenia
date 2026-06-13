@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dziennik">
+<title>Dziennik jedzenia</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root {
+  --bg: #f7f5f2;
+  --surface: #ffffff;
+  --surface2: #f0ede8;
+  --border: rgba(0,0,0,0.08);
+  --border-strong: rgba(0,0,0,0.15);
+  --text: #1a1814;
+  --text-muted: #6b6560;
+  --text-hint: #9c9590;
+  --accent: #2d5a8e;
+  --accent-light: #e8f0f9;
+  --green: #2e7d52;
+  --green-bg: #eaf5ee;
+  --green-border: #a8d5b8;
+  --yellow: #7a6000;
+  --yellow-bg: #fdf6d8;
+  --yellow-border: #e8d87a;
+  --red: #b33030;
+  --red-bg: #fceaea;
+  --red-border: #e8a0a0;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  --nav-h: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111110;
+    --surface: #1c1c1a;
+    --surface2: #252523;
+    --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.15);
+    --text: #f0ede8;
+    --text-muted: #9c9590;
+    --text-hint: #6b6560;
+    --accent: #7aabe8;
+    --accent-light: #1a2a3e;
+    --green: #5cbf82;
+    --green-bg: #0e2318;
+    --green-border: #2e5c3a;
+    --yellow: #d4b84a;
+    --yellow-bg: #1e1a08;
+    --yellow-border: #4a4010;
+    --red: #e87070;
+    --red-bg: #1e0e0e;
+    --red-border: #5c2020;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { height: 100%; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100%;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ── LAYOUT ── */
+#app { display: flex; flex-direction: column; height: 100dvh; }
+
+.screen { display: none; flex: 1; overflow-y: auto; }
+.screen.active { display: block; }
+
+.screen-inner {
+  padding: 16px 16px calc(var(--nav-h) + var(--safe-bottom) + 16px);
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+/* ── BOTTOM NAV ── */
+nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: calc(var(--nav-h) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: var(--surface);
+  border-top: 0.5px solid var(--border-strong);
+  display: flex;
+  z-index: 100;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.nav-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: none;
+  background: none;
+  color: var(--text-hint);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.15s;
+  padding: 8px 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav-btn.active { color: var(--accent); }
+
+/* ── DATE NAV ── */
+.date-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 0.5px solid var(--border);
+}
+
+.date-nav-btn {
+  width: 36px; height: 36px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted);
+  transition: background 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.date-nav-btn:active { background: var(--surface2); }
+.date-nav-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.date-label { text-align: center; }
+.date-label .day { font-size: 16px; font-weight: 600; color: var(--text); }
+.date-label .weekday { font-size: 12px; color: var(--text-muted); }
+.date-label .today-badge {
+  display: inline-block;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-top: 2px;
+}
+
+/* ── MEAL SECTIONS ── */
+.meal-section {
+  margin-bottom: 16px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 0.5px solid var(--border);
+  overflow: hidden;
+}
+
+.meal-header {
+  padding: 12px 14px 10px;
+  border-bottom: 0.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meal-icon { font-size: 20px; line-height: 1; }
+.meal-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.meal-count { font-size: 12px; color: var(--text-hint); margin-left: auto; }
+
+/* ── DISH ITEMS ── */
+.dish-list { padding: 4px 0; }
+
+.dish-item {
+  padding: 10px 14px;
+  border-bottom: 0.5px solid var(--border);
+  position: relative;
+}
+.dish-item:last-child { border-bottom: none; }
+
+.dish-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.dish-color-bar {
+  width: 3px;
+  min-height: 20px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  align-self: stretch;
+}
+.dish-color-bar.green { background: var(--green); }
+.dish-color-bar.yellow { background: #c5a800; }
+.dish-color-bar.red { background: var(--red); }
+.dish-color-bar.none { background: var(--border-strong); }
+
+.dish-main { flex: 1; min-width: 0; }
+
+.dish-name {
+  font-size: 14px;
+  color: var(--text);
+  word-break: break-word;
+  font-weight: 500;
+}
+
+.dish-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  align-items: center;
+}
+
+.dish-time {
+  font-size: 11px;
+  color: var(--text-hint);
+}
+
+.dish-place {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--surface2);
+  padding: 1px 7px;
+  border-radius: 20px;
+}
+
+.dish-badge {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  padding: 1px 8px;
+  border-radius: 20px;
+}
+.dish-badge.green { background: var(--green-bg); color: var(--green); border: 0.5px solid var(--green-border); }
+.dish-badge.yellow { background: var(--yellow-bg); color: var(--yellow); border: 0.5px solid var(--yellow-border); }
+.dish-badge.red { background: var(--red-bg); color: var(--red); border: 0.5px solid var(--red-border); }
+
+.dish-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.dish-action-btn {
+  width: 30px; height: 30px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted);
+  transition: background 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.dish-action-btn:active { background: var(--surface2); }
+.dish-action-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.dish-comment {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+  line-height: 1.4;
+}
+.dish-comment::before { content: '💬 '; font-style: normal; }
+
+/* ── ADD DISH FORM ── */
+.add-dish-form {
+  padding: 10px 14px 12px;
+  background: var(--surface2);
+  border-top: 0.5px solid var(--border);
+}
+
+.add-dish-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.add-dish-input {
+  flex: 1;
+  height: 38px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  padding: 0 12px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.add-dish-input:focus { border-color: var(--accent); }
+.add-dish-input::placeholder { color: var(--text-hint); }
+
+.add-dish-submit {
+  width: 38px; height: 38px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: opacity 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.add-dish-submit:active { opacity: 0.8; }
+.add-dish-submit svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.add-dish-options {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.type-btn {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex; align-items: center; justify-content: center;
+  gap: 4px;
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.type-btn.active-green { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+.type-btn.active-yellow { background: var(--yellow-bg); color: var(--yellow); border-color: var(--yellow-border); }
+.type-btn.active-red { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+
+.place-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.place-input {
+  flex: 1;
+  height: 30px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  padding: 0 12px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.place-input:focus { border-color: var(--accent); }
+.place-input::placeholder { color: var(--text-hint); }
+
+/* ── MODALS ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal-sheet {
+  background: var(--surface);
+  border-radius: var(--radius) var(--radius) 0 0;
+  width: 100%;
+  max-width: 520px;
+  padding: 20px 20px calc(var(--safe-bottom) + 20px);
+  transform: translateY(20px);
+  transition: transform 0.2s;
+}
+.modal-overlay.open .modal-sheet { transform: translateY(0); }
+
+.modal-handle {
+  width: 36px; height: 4px;
+  background: var(--border-strong);
+  border-radius: 2px;
+  margin: 0 auto 16px;
+}
+
+.modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+.modal-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.modal-textarea {
+  width: 100%;
+  min-height: 100px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 14px;
+  padding: 10px 12px;
+  outline: none;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+  transition: border-color 0.15s;
+}
+.modal-textarea:focus { border-color: var(--accent); }
+.modal-textarea::placeholder { color: var(--text-hint); }
+
+.modal-hint {
+  font-size: 12px;
+  color: var(--text-hint);
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+.modal-hint.required { color: var(--red); }
+
+.modal-btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.btn {
+  flex: 1;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 0.5px solid var(--border-strong);
+  background: none;
+  color: var(--text-muted);
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { opacity: 0.8; }
+.btn.primary { background: var(--accent); color: white; border-color: transparent; }
+.btn.danger { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+
+/* ── SECTION HEADER ── */
+.section-header {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--text);
+  letter-spacing: -0.5px;
+}
+.section-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+
+/* ── ANALYSIS ── */
+.date-range-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.date-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.date-field label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.date-field input[type="date"] {
+  width: 100%;
+  height: 36px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 13px;
+  padding: 0 8px;
+  outline: none;
+  font-family: inherit;
+}
+.date-field input[type="date"]:focus { border-color: var(--accent); }
+
+.analyze-btn {
+  width: 100%;
+  height: 40px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: opacity 0.15s;
+}
+.analyze-btn:active { opacity: 0.8; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 10px;
+  text-align: center;
+}
+.stat-number { font-size: 28px; font-weight: 700; line-height: 1; }
+.stat-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+.stat-card.green .stat-number, .stat-card.green .stat-label { color: var(--green); }
+.stat-card.yellow .stat-number, .stat-card.yellow .stat-label { color: var(--yellow); }
+.stat-card.red .stat-number, .stat-card.red .stat-label { color: var(--red); }
+
+.episodes-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.episode-card {
+  background: var(--surface);
+  border: 0.5px solid var(--red-border);
+  border-left: 3px solid var(--red);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.episode-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.episode-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  flex: 1;
+}
+
+.episode-detail {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.episode-view-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: 0.5px solid var(--red-border);
+  border-radius: 20px;
+  background: var(--red-bg);
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.episode-comment-reveal {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: var(--red-bg);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+  line-height: 1.4;
+  display: none;
+}
+.episode-comment-reveal.shown { display: block; }
+.episode-comment-reveal::before { content: '💬 '; font-style: normal; }
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-hint);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.empty-state .empty-icon { font-size: 32px; margin-bottom: 10px; }
+
+/* ── PROGRESS ── */
+.progress-desc {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+.progress-desc strong { color: var(--text); font-weight: 600; }
+
+.chart-container {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.chart-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+
+.chart-area {
+  position: relative;
+  height: 180px;
+  width: 100%;
+}
+
+.chart-canvas { display: block; width: 100%; height: 100%; }
+
+/* ── COMMENT VIEW MODAL ── */
+.comment-modal-context {
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.comment-modal-context .ctx-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-hint); font-weight: 600; margin-bottom: 3px; }
+.comment-modal-context .ctx-name { font-size: 14px; font-weight: 500; color: var(--text); }
+.comment-modal-context .ctx-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+.comment-body {
+  font-size: 14px;
+  color: var(--text-muted);
+  font-style: italic;
+  line-height: 1.6;
+  padding: 12px;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--border-strong);
+}
+
+/* ── EXPORT / IMPORT ── */
+.backup-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.backup-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.backup-card-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+
+.backup-btn {
+  width: 100%;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 0.5px solid var(--border-strong);
+  background: var(--surface2);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.backup-btn:active { opacity: 0.7; }
+.backup-btn.primary { background: var(--accent); color: white; border-color: transparent; }
+.backup-btn.danger  { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+.backup-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.backup-stats {
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+.backup-stats strong { color: var(--text); font-weight: 600; }
+
+.import-drop-area {
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 24px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  margin-bottom: 12px;
+}
+.import-drop-area:hover, .import-drop-area.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+.import-drop-area .drop-icon { font-size: 28px; margin-bottom: 8px; }
+.import-drop-area .drop-label { font-size: 13px; color: var(--text-muted); }
+.import-drop-area .drop-sub { font-size: 11px; color: var(--text-hint); margin-top: 4px; }
+
+.toast {
+  position: fixed;
+  bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px);
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 18px;
+  border-radius: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 300;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── UTILS ── */
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══════════════════════════════════════ DZIENNIK ═══ -->
+  <div id="screen-diary" class="screen active">
+    <div class="screen-inner">
+
+      <div class="date-nav" id="dateNav">
+        <button class="date-nav-btn" onclick="changeDay(-1)" aria-label="Poprzedni dzień">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="date-label">
+          <div class="day" id="dateLabelDay">—</div>
+          <div class="weekday" id="dateLabelWeekday">—</div>
+          <div id="todayBadge" class="today-badge hidden">Dziś</div>
+        </div>
+        <button class="date-nav-btn" onclick="changeDay(1)" aria-label="Następny dzień">
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+
+      <div id="mealsContainer"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ ANALIZA ════ -->
+  <div id="screen-analysis" class="screen">
+    <div class="screen-inner">
+      <div class="section-header">Analiza</div>
+      <div class="section-sub">Statystyki wybranego okresu</div>
+
+      <div class="date-range-card">
+        <div class="modal-label">Zakres dat</div>
+        <div class="date-inputs">
+          <div class="date-field">
+            <label for="dateFrom">Od</label>
+            <input type="date" id="dateFrom">
+          </div>
+          <div class="date-field">
+            <label for="dateTo">Do</label>
+            <input type="date" id="dateTo">
+          </div>
+        </div>
+        <button class="analyze-btn" onclick="runAnalysis()">Analizuj</button>
+      </div>
+
+      <div id="analysisResults" class="hidden">
+        <div class="stats-grid">
+          <div class="stat-card green">
+            <div class="stat-number" id="statGreen">0</div>
+            <div class="stat-label">Zaplanowane</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-number" id="statYellow">0</div>
+            <div class="stat-label">Spontaniczne</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-number" id="statRed">0</div>
+            <div class="stat-label">Epizody</div>
+          </div>
+        </div>
+
+        <div class="episodes-title">Epizody w tym okresie</div>
+        <div id="episodesList"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ POSTĘP ════ -->
+  <div id="screen-progress" class="screen">
+    <div class="screen-inner">
+      <div class="section-header">Postęp</div>
+      <div class="section-sub">Epizody w czasie</div>
+
+      <div class="progress-desc">
+        Wykres pokazuje <strong>liczbę epizodów w każdym tygodniu kalendarzowym</strong> od początku prowadzenia dziennika do dziś. Trend spadkowy oznacza poprawę – mniej impulsywnych sytuacji żywieniowych.
+      </div>
+
+      <div class="chart-container">
+        <div class="chart-title">Epizody (czerwone dania) na tydzień</div>
+        <div class="chart-area">
+          <canvas id="progressChart" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div id="progressEmpty" class="empty-state hidden">
+        <div class="empty-icon">📈</div>
+        <div>Brak danych do wyświetlenia.<br>Zacznij uzupełniać dziennik,<br>a wykres pojawi się tutaj.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ USTAWIENIA ═══ -->
+  <div id="screen-settings" class="screen">
+    <div class="screen-inner">
+      <div class="section-header">Ustawienia</div>
+      <div class="section-sub">Kopia zapasowa danych</div>
+
+      <!-- Current data stats -->
+      <div class="backup-stats" id="backupStats">Ładowanie…</div>
+
+      <!-- Export -->
+      <div class="backup-card">
+        <div class="backup-card-title">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Eksport – pobierz kopię
+        </div>
+        <div class="backup-card-desc">Zapisuje wszystkie dane dziennika do pliku <strong>.json</strong> na Twoim telefonie. Przechowaj go w bezpiecznym miejscu – np. w chmurze.</div>
+        <button class="backup-btn primary" onclick="exportData()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Pobierz kopię zapasową
+        </button>
+      </div>
+
+      <!-- Import -->
+      <div class="backup-card">
+        <div class="backup-card-title">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import – przywróć dane
+        </div>
+        <div class="backup-card-desc">Wczytuje dane z wcześniej pobranego pliku kopii zapasowej. <strong>Uwaga:</strong> zastąpi wszystkie bieżące dane.</div>
+
+        <div class="import-drop-area" id="importDropArea" onclick="document.getElementById('importFileInput').click()">
+          <div class="drop-icon">📂</div>
+          <div class="drop-label">Dotknij, by wybrać plik</div>
+          <div class="drop-sub">Akceptuje pliki .json z kopii zapasowej</div>
+        </div>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" onchange="handleImportFile(event)">
+
+        <button class="backup-btn danger" onclick="document.getElementById('importFileInput').click()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Wczytaj plik kopii zapasowej
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ NAV ════════ -->
+  <nav>
+    <button class="nav-btn active" data-screen="diary" onclick="switchScreen('diary')" aria-label="Dziennik">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+      Dziennik
+    </button>
+    <button class="nav-btn" data-screen="analysis" onclick="switchScreen('analysis')" aria-label="Analiza">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Analiza
+    </button>
+    <button class="nav-btn" data-screen="progress" onclick="switchScreen('progress')" aria-label="Postęp">
+      <svg viewBox="0 0 24 24"><polyline points="3 17 8 12 13 15 21 7"/><polyline points="17 7 21 7 21 11"/></svg>
+      Postęp
+    </button>
+    <button class="nav-btn" data-screen="settings" onclick="switchScreen('settings')" aria-label="Ustawienia">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Dane
+    </button>
+  </nav>
+
+</div>
+
+<!-- ═══════════════════════════════════════ MODALS ═══════ -->
+
+<!-- Comment modal -->
+<div class="modal-overlay" id="commentModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="commentModalTitle">Komentarz</div>
+    <div class="modal-hint" id="commentModalHint"></div>
+    <div class="modal-label">Komentarz</div>
+    <textarea class="modal-textarea" id="commentTextarea" placeholder="Wpisz komentarz…" rows="4"></textarea>
+    <div class="modal-btn-row">
+      <button class="btn" onclick="closeCommentModal()">Anuluj</button>
+      <button class="btn primary" onclick="saveComment()">Zapisz</button>
+    </div>
+  </div>
+</div>
+
+<!-- Read comment modal -->
+<div class="modal-overlay" id="readCommentModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Kontekst epizodu</div>
+    <div class="comment-modal-context" id="readCommentContext"></div>
+    <div class="comment-body" id="readCommentBody"></div>
+    <div class="modal-btn-row">
+      <button class="btn primary" onclick="closeReadModal()">Zamknij</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<!-- Delete confirm modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Usuń danie</div>
+    <div class="modal-hint">Ta operacja jest nieodwracalna.</div>
+    <div class="modal-btn-row">
+      <button class="btn" onclick="closeDeleteModal()">Anuluj</button>
+      <button class="btn danger" onclick="confirmDelete()">Usuń</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA MODEL
+// ═══════════════════════════════════════════════════════
+
+const MEALS = [
+  { id: 'breakfast', label: 'Śniadanie', icon: '🌅' },
+  { id: 'snack',     label: 'Przekąska', icon: '🍎' },
+  { id: 'lunch',     label: 'Obiad',     icon: '🍽️' },
+  { id: 'dinner',    label: 'Kolacja',   icon: '🌙' },
+];
+
+const MEAL_LABELS = { breakfast:'Śniadanie', snack:'Przekąska', lunch:'Obiad', dinner:'Kolacja' };
+const WEEKDAYS = ['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
+const MONTHS = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+
+let currentDate = todayKey();
+let pendingComment = null;   // { dateKey, mealId, dishId, isEpisode }
+let pendingDelete  = null;   // { dateKey, mealId, dishId }
+
+function todayKey() {
+  return dateToKey(new Date());
+}
+
+function dateToKey(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function keyToDate(k) {
+  const [y,m,d] = k.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('foodDiary') || '{}'); } catch { return {}; }
+}
+
+function saveData(data) {
+  localStorage.setItem('foodDiary', JSON.stringify(data));
+}
+
+function getDayData(dateKey) {
+  const data = loadData();
+  if (!data[dateKey]) {
+    data[dateKey] = { breakfast:[], snack:[], lunch:[], dinner:[] };
+  }
+  return data[dateKey];
+}
+
+function addDish(dateKey, mealId, name, place, type) {
+  const data = loadData();
+  if (!data[dateKey]) data[dateKey] = { breakfast:[], snack:[], lunch:[], dinner:[] };
+  const dish = {
+    id: Date.now().toString(),
+    name: name.trim(),
+    place: place.trim(),
+    type: type,      // 'green' | 'yellow' | 'red' | ''
+    time: nowTime(),
+    comment: ''
+  };
+  data[dateKey][mealId].push(dish);
+  saveData(data);
+  return dish;
+}
+
+function updateDishComment(dateKey, mealId, dishId, comment) {
+  const data = loadData();
+  const dish = data[dateKey]?.[mealId]?.find(d => d.id === dishId);
+  if (dish) { dish.comment = comment; saveData(data); }
+}
+
+function deleteDish(dateKey, mealId, dishId) {
+  const data = loadData();
+  if (data[dateKey]?.[mealId]) {
+    data[dateKey][mealId] = data[dateKey][mealId].filter(d => d.id !== dishId);
+    saveData(data);
+  }
+}
+
+function nowTime() {
+  const n = new Date();
+  return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+}
+
+// ═══════════════════════════════════════════════════════
+// DIARY SCREEN
+// ═══════════════════════════════════════════════════════
+
+function renderDiary() {
+  updateDateLabel();
+  renderMeals();
+}
+
+function updateDateLabel() {
+  const d = keyToDate(currentDate);
+  const today = todayKey();
+  document.getElementById('dateLabelDay').textContent =
+    `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  document.getElementById('dateLabelWeekday').textContent = WEEKDAYS[d.getDay()];
+  document.getElementById('todayBadge').classList.toggle('hidden', currentDate !== today);
+}
+
+function changeDay(delta) {
+  const d = keyToDate(currentDate);
+  d.setDate(d.getDate() + delta);
+  currentDate = dateToKey(d);
+  renderDiary();
+}
+
+function renderMeals() {
+  const container = document.getElementById('mealsContainer');
+  const dayData = getDayData(currentDate);
+  container.innerHTML = '';
+
+  MEALS.forEach(meal => {
+    const dishes = dayData[meal.id] || [];
+    const section = document.createElement('div');
+    section.className = 'meal-section';
+    section.id = `meal-${meal.id}`;
+
+    const dishListHtml = dishes.map(dish => renderDishHtml(dish)).join('');
+
+    section.innerHTML = `
+      <div class="meal-header">
+        <span class="meal-icon">${meal.icon}</span>
+        <span class="meal-title">${meal.label}</span>
+        <span class="meal-count">${dishes.length > 0 ? dishes.length + ' dań' : ''}</span>
+      </div>
+      <div class="dish-list" id="dishList-${meal.id}">${dishListHtml}</div>
+      <div class="add-dish-form">
+        <div class="add-dish-input-row">
+          <input
+            class="add-dish-input"
+            type="text"
+            placeholder="Wpisz danie…"
+            id="input-${meal.id}"
+            onkeydown="handleInputKey(event, '${meal.id}')"
+          >
+          <button class="add-dish-submit" onclick="submitDish('${meal.id}')" aria-label="Dodaj danie">
+            <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <div class="add-dish-options">
+          <button class="type-btn" id="typeBtn-${meal.id}-green"  onclick="toggleType('${meal.id}','green')">● Zaplanowane</button>
+          <button class="type-btn" id="typeBtn-${meal.id}-yellow" onclick="toggleType('${meal.id}','yellow')">● Spontaniczne</button>
+          <button class="type-btn" id="typeBtn-${meal.id}-red"    onclick="toggleType('${meal.id}','red')">● Epizod</button>
+        </div>
+        <div class="place-row">
+          <input class="place-input" type="text" placeholder="📍 Miejsce (opcjonalne)" id="place-${meal.id}">
+        </div>
+      </div>
+    `;
+    container.appendChild(section);
+  });
+
+  // Restore type selections per meal (in-memory only per session)
+  MEALS.forEach(m => {
+    const saved = mealTypeState[m.id];
+    if (saved) applyTypeStyle(m.id, saved);
+  });
+}
+
+function renderDishHtml(dish) {
+  const typeLabel = { green: 'Zaplanowane', yellow: 'Spontaniczne', red: 'Epizod' }[dish.type] || '';
+  const badgeHtml = dish.type
+    ? `<span class="dish-badge ${dish.type}">${typeLabel}</span>` : '';
+  const placeHtml = dish.place
+    ? `<span class="dish-place">📍 ${esc(dish.place)}</span>` : '';
+  const commentHtml = dish.comment
+    ? `<div class="dish-comment">${esc(dish.comment)}</div>` : '';
+
+  return `
+    <div class="dish-item" id="dish-${dish.id}">
+      <div class="dish-top">
+        <div class="dish-color-bar ${dish.type || 'none'}"></div>
+        <div class="dish-main">
+          <div class="dish-name">${esc(dish.name)}</div>
+          <div class="dish-meta">
+            <span class="dish-time">⏰ ${dish.time}</span>
+            ${placeHtml}
+            ${badgeHtml}
+          </div>
+          ${commentHtml}
+        </div>
+        <div class="dish-actions">
+          <button class="dish-action-btn" onclick="openCommentModal('${currentDate}','${dish.mealId || ''}','${dish.id}',${dish.type === 'red'})" aria-label="Komentarz"
+            data-dish-id="${dish.id}">
+            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </button>
+          <button class="dish-action-btn" onclick="openDeleteModal('${currentDate}','${dish.mealId || ''}','${dish.id}')" aria-label="Usuń">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// ── Type button state (per meal, per session) ──
+const mealTypeState = {};
+
+function toggleType(mealId, type) {
+  if (mealTypeState[mealId] === type) {
+    mealTypeState[mealId] = '';
+    applyTypeStyle(mealId, '');
+  } else {
+    mealTypeState[mealId] = type;
+    applyTypeStyle(mealId, type);
+  }
+}
+
+function applyTypeStyle(mealId, type) {
+  ['green','yellow','red'].forEach(t => {
+    const btn = document.getElementById(`typeBtn-${mealId}-${t}`);
+    if (!btn) return;
+    btn.className = 'type-btn' + (type === t ? ` active-${t}` : '');
+  });
+}
+
+function handleInputKey(e, mealId) {
+  if (e.key === 'Enter') submitDish(mealId);
+}
+
+function submitDish(mealId) {
+  const input = document.getElementById(`input-${mealId}`);
+  const placeInput = document.getElementById(`place-${mealId}`);
+  const name = input.value.trim();
+  if (!name) { input.focus(); return; }
+
+  const type = mealTypeState[mealId] || '';
+  const place = placeInput ? placeInput.value.trim() : '';
+
+  // If red, we must get a comment – add dish first, then open comment modal
+  const dish = addDish(currentDate, mealId, name, place, type);
+  dish.mealId = mealId; // temporary for rendering
+
+  // re-render to show new dish, then open comment if needed
+  renderMeals();
+  input.value = '';
+  if (placeInput) placeInput.value = '';
+
+  if (type === 'red') {
+    openCommentModal(currentDate, mealId, dish.id, true, true);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// COMMENT MODAL
+// ═══════════════════════════════════════════════════════
+
+function openCommentModal(dateKey, mealId, dishId, isEpisode, required) {
+  // Find current comment
+  const data = loadData();
+  const dish = data[dateKey]?.[mealId]?.find(d => d.id === dishId);
+  const currentComment = dish ? dish.comment : '';
+
+  pendingComment = { dateKey, mealId, dishId, isEpisode: !!isEpisode, required: !!required };
+
+  document.getElementById('commentModalTitle').textContent = isEpisode ? 'Komentarz do epizodu' : 'Komentarz';
+
+  const hint = document.getElementById('commentModalHint');
+  if (isEpisode) {
+    hint.textContent = 'Opisz kontekst tego epizodu – co się wydarzyło, jak się czułeś. Pomoże to w pracy ze specjalistą.';
+    hint.className = 'modal-hint required';
+    hint.style.display = 'block';
+  } else {
+    hint.style.display = 'none';
+  }
+
+  document.getElementById('commentTextarea').value = currentComment;
+  openModal('commentModal');
+  setTimeout(() => document.getElementById('commentTextarea').focus(), 300);
+}
+
+function closeCommentModal() {
+  if (pendingComment?.required) {
+    // If episode and required – warn but allow closing
+    const ok = confirm('Dla epizodów komentarz jest zalecany. Zamknąć bez zapisania?');
+    if (!ok) return;
+  }
+  closeModal('commentModal');
+  pendingComment = null;
+}
+
+function saveComment() {
+  const text = document.getElementById('commentTextarea').value.trim();
+  if (pendingComment?.isEpisode && pendingComment?.required && !text) {
+    document.getElementById('commentTextarea').style.borderColor = 'var(--red)';
+    document.getElementById('commentTextarea').focus();
+    return;
+  }
+  document.getElementById('commentTextarea').style.borderColor = '';
+
+  if (pendingComment) {
+    updateDishComment(pendingComment.dateKey, pendingComment.mealId, pendingComment.dishId, text);
+    renderMeals();
+  }
+  closeModal('commentModal');
+  pendingComment = null;
+}
+
+// ═══════════════════════════════════════════════════════
+// DELETE MODAL
+// ═══════════════════════════════════════════════════════
+
+function openDeleteModal(dateKey, mealId, dishId) {
+  pendingDelete = { dateKey, mealId, dishId };
+  openModal('deleteModal');
+}
+
+function closeDeleteModal() {
+  closeModal('deleteModal');
+  pendingDelete = null;
+}
+
+function confirmDelete() {
+  if (pendingDelete) {
+    deleteDish(pendingDelete.dateKey, pendingDelete.mealId, pendingDelete.dishId);
+    renderMeals();
+  }
+  closeModal('deleteModal');
+  pendingDelete = null;
+}
+
+// ═══════════════════════════════════════════════════════
+// READ COMMENT MODAL
+// ═══════════════════════════════════════════════════════
+
+function openReadCommentModal(dishName, dateStr, mealLabel, comment) {
+  document.getElementById('readCommentContext').innerHTML = `
+    <div class="ctx-label">Danie</div>
+    <div class="ctx-name">${esc(dishName)}</div>
+    <div class="ctx-meta">${esc(dateStr)} · ${esc(mealLabel)}</div>
+  `;
+  document.getElementById('readCommentBody').textContent = comment || '(brak komentarza)';
+  openModal('readCommentModal');
+}
+
+function closeReadModal() {
+  closeModal('readCommentModal');
+}
+
+// ═══════════════════════════════════════════════════════
+// MODAL HELPERS
+// ═══════════════════════════════════════════════════════
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) {
+      const id = overlay.id;
+      if (id === 'commentModal') closeCommentModal();
+      else if (id === 'deleteModal') closeDeleteModal();
+      else if (id === 'readCommentModal') closeReadModal();
+    }
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// MEALID LOOKUP HELPER
+// ═══════════════════════════════════════════════════════
+
+function findDishMeal(dateKey, dishId) {
+  const data = loadData();
+  const day = data[dateKey];
+  if (!day) return null;
+  for (const mealId of Object.keys(day)) {
+    const found = day[mealId].find(d => d.id === dishId);
+    if (found) return mealId;
+  }
+  return null;
+}
+
+// Fix: dish-action-btn data attributes for comment/delete buttons
+// We'll re-wire them after render by attaching listeners via data attributes
+// This is handled by inline onclick passing the correct mealId stored per dish
+
+// ═══════════════════════════════════════════════════════
+// ANALYSIS SCREEN
+// ═══════════════════════════════════════════════════════
+
+function initAnalysis() {
+  const today = todayKey();
+  const d = keyToDate(today);
+  d.setDate(1);
+  d.setMonth(d.getMonth() - 1);
+  document.getElementById('dateFrom').value = dateToKey(d);
+  document.getElementById('dateTo').value = today;
+}
+
+function runAnalysis() {
+  const from = document.getElementById('dateFrom').value;
+  const to   = document.getElementById('dateTo').value;
+  if (!from || !to || from > to) {
+    alert('Wybierz poprawny zakres dat (Od ≤ Do).');
+    return;
+  }
+
+  const data = loadData();
+  let green = 0, yellow = 0, red = 0;
+  const episodes = [];
+
+  Object.keys(data).sort().forEach(dateKey => {
+    if (dateKey < from || dateKey > to) return;
+    const day = data[dateKey];
+    MEALS.forEach(meal => {
+      const dishes = day[meal.id] || [];
+      dishes.forEach(dish => {
+        if (dish.type === 'green')  green++;
+        if (dish.type === 'yellow') yellow++;
+        if (dish.type === 'red') {
+          red++;
+          episodes.push({ dish, dateKey, mealId: meal.id, mealLabel: meal.label });
+        }
+      });
+    });
+  });
+
+  document.getElementById('statGreen').textContent  = green;
+  document.getElementById('statYellow').textContent = yellow;
+  document.getElementById('statRed').textContent    = red;
+
+  const list = document.getElementById('episodesList');
+  if (episodes.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div>Brak epizodów w wybranym okresie.</div>`;
+  } else {
+    list.innerHTML = episodes.map((ep, idx) => {
+      const d = keyToDate(ep.dateKey);
+      const dateStr = `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+      const hasComment = !!ep.dish.comment;
+      return `
+        <div class="episode-card">
+          <div class="episode-header">
+            <div>
+              <div class="episode-name">${esc(ep.dish.name)}</div>
+              <div class="episode-detail">${dateStr} · ${ep.mealLabel}${ep.dish.place ? ' · 📍 '+esc(ep.dish.place) : ''}</div>
+            </div>
+            ${hasComment ? `<button class="episode-view-btn" onclick="toggleEpisodeComment(this, ${idx})" aria-label="Pokaż komentarz">Komentarz</button>` : '<span style="font-size:11px;color:var(--text-hint)">brak komentarza</span>'}
+          </div>
+          <div class="episode-comment-reveal" id="ep-comment-${idx}">${esc(ep.dish.comment)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('analysisResults').classList.remove('hidden');
+}
+
+function toggleEpisodeComment(btn, idx) {
+  const el = document.getElementById(`ep-comment-${idx}`);
+  const shown = el.classList.toggle('shown');
+  btn.textContent = shown ? 'Ukryj' : 'Komentarz';
+}
+
+// ═══════════════════════════════════════════════════════
+// PROGRESS SCREEN
+// ═══════════════════════════════════════════════════════
+
+function renderProgress() {
+  const data = loadData();
+  const allDates = Object.keys(data).sort();
+
+  if (allDates.length === 0) {
+    document.getElementById('progressEmpty').classList.remove('hidden');
+    document.getElementById('progressChart').style.display = 'none';
+    return;
+  }
+
+  // Group episodes by ISO week
+  const weekMap = {};
+
+  allDates.forEach(dateKey => {
+    const day = data[dateKey];
+    const d = keyToDate(dateKey);
+    const weekKey = getISOWeek(d);
+
+    MEALS.forEach(meal => {
+      const dishes = day[meal.id] || [];
+      dishes.forEach(dish => {
+        if (dish.type === 'red') {
+          if (!weekMap[weekKey]) weekMap[weekKey] = 0;
+          weekMap[weekKey]++;
+        }
+      });
+    });
+  });
+
+  // Fill all weeks from first to current
+  const firstDate = keyToDate(allDates[0]);
+  const today = new Date();
+  let cursor = getWeekStart(firstDate);
+  const todayStart = getWeekStart(today);
+
+  const labels = [], values = [];
+  while (cursor <= todayStart) {
+    const wk = getISOWeek(cursor);
+    labels.push(wk);
+    values.push(weekMap[wk] || 0);
+    cursor = new Date(cursor.getTime() + 7 * 24 * 60 * 60 * 1000);
+  }
+
+  // Render on canvas
+  const canvas = document.getElementById('progressChart');
+  canvas.style.display = 'block';
+  document.getElementById('progressEmpty').classList.add('hidden');
+
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const W = rect.width;
+  const H = 180;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  drawChart(ctx, W, H, labels, values);
+}
+
+function getWeekStart(d) {
+  const day = d.getDay() || 7;
+  const diff = d.getDate() - day + 1;
+  const s = new Date(d.getFullYear(), d.getMonth(), diff);
+  s.setHours(0,0,0,0);
+  return s;
+}
+
+function getISOWeek(d) {
+  const ws = getWeekStart(d);
+  const y = ws.getFullYear();
+  const m = String(ws.getMonth()+1).padStart(2,'0');
+  const day = String(ws.getDate()).padStart(2,'0');
+  return `${y}-W${m}-${day}`;
+}
+
+function getISOWeekLabel(wk) {
+  const [y, _, d] = wk.split('-');
+  const date = new Date(Number(y), 0, 1);
+  const start = new Date(wk.split('W')[0] + wk.split('W')[1].replace('-','').slice(2));
+  const parts = wk.split('-');
+  const dateObj = new Date(Number(parts[0]), Number(parts[1])-1, Number(parts[2]));
+  return `${dateObj.getDate()}.${dateObj.getMonth()+1}`;
+}
+
+function drawChart(ctx, W, H, labels, values) {
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const pad = { top: 12, right: 16, bottom: 32, left: 30 };
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+
+  const maxVal = Math.max(...values, 1);
+
+  const textColor     = isDark ? 'rgba(240,237,232,0.5)' : 'rgba(26,24,20,0.4)';
+  const gridColor     = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+  const lineColor     = isDark ? '#e87070' : '#b33030';
+  const areaColor     = isDark ? 'rgba(232,112,112,0.12)' : 'rgba(179,48,48,0.08)';
+  const dotColor      = isDark ? '#e87070' : '#b33030';
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = gridColor;
+  ctx.lineWidth = 0.5;
+  const ySteps = 4;
+  for (let i = 0; i <= ySteps; i++) {
+    const y = pad.top + cH - (i / ySteps) * cH;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(pad.left + cW, y);
+    ctx.stroke();
+
+    const val = Math.round((maxVal * i) / ySteps);
+    ctx.fillStyle = textColor;
+    ctx.font = `11px -apple-system, sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText(val, pad.left - 6, y + 4);
+  }
+
+  if (labels.length === 0) return;
+
+  const step = cW / Math.max(labels.length - 1, 1);
+
+  function xAt(i) { return pad.left + i * step; }
+  function yAt(v) { return pad.top + cH - (v / maxVal) * cH; }
+
+  // Fill area
+  ctx.fillStyle = areaColor;
+  ctx.beginPath();
+  ctx.moveTo(xAt(0), yAt(0));
+  labels.forEach((_, i) => ctx.lineTo(xAt(i), yAt(values[i])));
+  ctx.lineTo(xAt(labels.length-1), pad.top + cH);
+  ctx.lineTo(xAt(0), pad.top + cH);
+  ctx.closePath();
+  ctx.fill();
+
+  // Line
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  labels.forEach((_, i) => {
+    if (i === 0) ctx.moveTo(xAt(i), yAt(values[i]));
+    else ctx.lineTo(xAt(i), yAt(values[i]));
+  });
+  ctx.stroke();
+
+  // Dots
+  labels.forEach((_, i) => {
+    ctx.fillStyle = dotColor;
+    ctx.beginPath();
+    ctx.arc(xAt(i), yAt(values[i]), 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = isDark ? '#1c1c1a' : '#ffffff';
+    ctx.beginPath();
+    ctx.arc(xAt(i), yAt(values[i]), 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // X labels (show every N weeks if many)
+  const skip = Math.max(1, Math.ceil(labels.length / 6));
+  ctx.fillStyle = textColor;
+  ctx.font = `10px -apple-system, sans-serif`;
+  ctx.textAlign = 'center';
+  labels.forEach((lbl, i) => {
+    if (i % skip !== 0 && i !== labels.length-1) return;
+    const wkParts = lbl.split('-');
+    const dateObj = new Date(Number(wkParts[0]), Number(wkParts[1])-1, Number(wkParts[2]));
+    const txt = `${dateObj.getDate()}.${dateObj.getMonth()+1}`;
+    ctx.fillText(txt, xAt(i), pad.top + cH + 18);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+
+function switchScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`screen-${name}`).classList.add('active');
+  document.querySelector(`[data-screen="${name}"]`).classList.add('active');
+
+  if (name === 'progress') renderProgress();
+  if (name === 'settings') updateBackupStats();
+}
+
+// ═══════════════════════════════════════════════════════
+// FIX: mealId on dish items from localStorage
+// ═══════════════════════════════════════════════════════
+// When rendering dishes from storage they don't have mealId on them
+// We override the button onclick to use the correct mealId from the loop
+// The renderDishHtml currently uses dish.mealId which may be undefined
+// Let's patch by making renderMeals pass mealId into the dish render
+
+function renderMeals() {
+  const container = document.getElementById('mealsContainer');
+  const dayData = getDayData(currentDate);
+  container.innerHTML = '';
+
+  MEALS.forEach(meal => {
+    const dishes = dayData[meal.id] || [];
+    const section = document.createElement('div');
+    section.className = 'meal-section';
+
+    const dishListHtml = dishes.map(dish => renderDishItemHtml(dish, meal.id)).join('');
+
+    section.innerHTML = `
+      <div class="meal-header">
+        <span class="meal-icon">${meal.icon}</span>
+        <span class="meal-title">${meal.label}</span>
+        <span class="meal-count">${dishes.length > 0 ? dishes.length + (dishes.length === 1 ? ' danie' : dishes.length < 5 ? ' dania' : ' dań') : ''}</span>
+      </div>
+      <div class="dish-list" id="dishList-${meal.id}">${dishListHtml}</div>
+      <div class="add-dish-form">
+        <div class="add-dish-input-row">
+          <input
+            class="add-dish-input"
+            type="text"
+            placeholder="Dodaj danie…"
+            id="input-${meal.id}"
+            onkeydown="handleInputKey(event,'${meal.id}')"
+          >
+          <button class="add-dish-submit" onclick="submitDish('${meal.id}')" aria-label="Dodaj">
+            <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <div class="add-dish-options">
+          <button class="type-btn" id="typeBtn-${meal.id}-green"  onclick="toggleType('${meal.id}','green')">● Zaplanowane</button>
+          <button class="type-btn" id="typeBtn-${meal.id}-yellow" onclick="toggleType('${meal.id}','yellow')">● Spontaniczne</button>
+          <button class="type-btn" id="typeBtn-${meal.id}-red"    onclick="toggleType('${meal.id}','red')">● Epizod</button>
+        </div>
+        <div class="place-row">
+          <input class="place-input" type="text" placeholder="📍 Miejsce (opcjonalne)" id="place-${meal.id}">
+        </div>
+      </div>
+    `;
+    container.appendChild(section);
+  });
+
+  MEALS.forEach(m => {
+    const saved = mealTypeState[m.id];
+    if (saved) applyTypeStyle(m.id, saved);
+  });
+}
+
+function renderDishItemHtml(dish, mealId) {
+  const typeLabel = { green: 'Zaplanowane', yellow: 'Spontaniczne', red: 'Epizod' }[dish.type] || '';
+  const badgeHtml = dish.type
+    ? `<span class="dish-badge ${dish.type}">${typeLabel}</span>` : '';
+  const placeHtml = dish.place
+    ? `<span class="dish-place">📍 ${esc(dish.place)}</span>` : '';
+  const commentHtml = dish.comment
+    ? `<div class="dish-comment">${esc(dish.comment)}</div>` : '';
+  const dk = currentDate;
+  const mid = mealId;
+  const did = dish.id;
+  const isEp = dish.type === 'red';
+
+  return `
+    <div class="dish-item" id="dish-${dish.id}">
+      <div class="dish-top">
+        <div class="dish-color-bar ${dish.type || 'none'}"></div>
+        <div class="dish-main">
+          <div class="dish-name">${esc(dish.name)}</div>
+          <div class="dish-meta">
+            <span class="dish-time">⏰ ${dish.time}</span>
+            ${placeHtml}
+            ${badgeHtml}
+          </div>
+          ${commentHtml}
+        </div>
+        <div class="dish-actions">
+          <button class="dish-action-btn" onclick="openCommentModal('${dk}','${mid}','${did}',${isEp},false)" aria-label="Komentarz">
+            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </button>
+          <button class="dish-action-btn" onclick="openDeleteModal('${dk}','${mid}','${did}')" aria-label="Usuń">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════════════════════
+
+function exportData() {
+  const data = loadData();
+  const keys = Object.keys(data);
+  if (keys.length === 0) {
+    showToast('Brak danych do eksportu');
+    return;
+  }
+
+  const exportObj = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: data
+  };
+
+  const json = JSON.stringify(exportObj, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+
+  const today = dateToKey(new Date());
+  const filename = `dziennik-backup-${today}.json`;
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast('Kopia zapasowa pobrana ✓');
+}
+
+function handleImportFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+
+  if (!file.name.endsWith('.json') && file.type !== 'application/json') {
+    showToast('Nieprawidłowy typ pliku – wymagany .json');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      validateAndImport(parsed);
+    } catch {
+      showToast('Błąd: plik jest uszkodzony lub nieczytelny');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function validateAndImport(parsed) {
+  // Accept both { version, data } format and raw diary object
+  let incoming = null;
+
+  if (parsed && parsed.version === 1 && parsed.data && typeof parsed.data === 'object') {
+    incoming = parsed.data;
+  } else if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    // Could be raw data object – check it has date-like keys
+    const sampleKey = Object.keys(parsed)[0];
+    if (sampleKey && /^\d{4}-\d{2}-\d{2}$/.test(sampleKey)) {
+      incoming = parsed;
+    }
+  }
+
+  if (!incoming) {
+    showToast('Nieprawidłowy format pliku kopii zapasowej');
+    return;
+  }
+
+  // Count records for the confirm message
+  const days = Object.keys(incoming).length;
+  let totalDishes = 0;
+  Object.values(incoming).forEach(day => {
+    ['breakfast','snack','lunch','dinner'].forEach(m => {
+      totalDishes += (day[m] || []).length;
+    });
+  });
+
+  const msg = `Importowanie zastąpi wszystkie bieżące dane.\n\nW pliku: ${days} dni, ${totalDishes} dań.\n\nKontynuować?`;
+  if (!confirm(msg)) return;
+
+  localStorage.setItem('foodDiary', JSON.stringify(incoming));
+  updateBackupStats();
+  renderDiary();
+  showToast(`Przywrócono: ${days} dni, ${totalDishes} dań ✓`);
+}
+
+function updateBackupStats() {
+  const data = loadData();
+  const days = Object.keys(data);
+  let totalDishes = 0, episodes = 0;
+
+  days.forEach(dateKey => {
+    const day = data[dateKey];
+    ['breakfast','snack','lunch','dinner'].forEach(m => {
+      const dishes = day[m] || [];
+      totalDishes += dishes.length;
+      episodes += dishes.filter(d => d.type === 'red').length;
+    });
+  });
+
+  const el = document.getElementById('backupStats');
+  if (!el) return;
+
+  if (days.length === 0) {
+    el.innerHTML = 'Brak zapisanych danych.';
+    return;
+  }
+
+  const sorted = days.sort();
+  const first = keyToDate(sorted[0]);
+  const last  = keyToDate(sorted[sorted.length - 1]);
+  const fmt = d => `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+
+  el.innerHTML =
+    `<strong>${days.length}</strong> dni · <strong>${totalDishes}</strong> dań · <strong>${episodes}</strong> epizodów<br>` +
+    `Od ${fmt(first)} do ${fmt(last)}`;
+}
+
+// ── Drag & drop for import area ──
+(function() {
+  const area = document.getElementById('importDropArea');
+  if (!area) return;
+  area.addEventListener('dragover', e => { e.preventDefault(); area.classList.add('drag-over'); });
+  area.addEventListener('dragleave', () => area.classList.remove('drag-over'));
+  area.addEventListener('drop', e => {
+    e.preventDefault();
+    area.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try { validateAndImport(JSON.parse(ev.target.result)); }
+      catch { showToast('Błąd: plik jest uszkodzony lub nieczytelny'); }
+    };
+    reader.readAsText(file);
+  });
+})();
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+
+initAnalysis();
+renderDiary();
+
+// Re-render chart on color scheme change
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  const active = document.querySelector('.screen.active');
+  if (active && active.id === 'screen-progress') renderProgress();
+});
+</script>
+</body>
+</html>
